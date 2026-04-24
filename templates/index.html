@@ -1,0 +1,331 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta
+      http-equiv="Cache-Control"
+      content="no-cache, no-store, must-revalidate"
+    />
+    <meta http-equiv="Pragma" content="no-cache" />
+    <meta http-equiv="Expires" content="0" />
+    <title>代码测试</title>
+    <style>
+      * {
+        box-sizing: border-box;
+        margin: 0;
+        padding: 0;
+      }
+      body {
+        font-family: "Segoe UI", "Microsoft YaHei", sans-serif;
+        background: linear-gradient(135deg, #e8f4f8 0%, #d4e9f2 100%);
+        min-height: 100vh;
+        padding: 24px;
+        color: #2c3e50;
+        cursor: crosshair;
+      }
+      .container {
+        max-width: 840px;
+        margin: 0 auto;
+      }
+      h1 {
+        text-align: center;
+        font-size: 1.5rem;
+        margin-bottom: 20px;
+        color: #2980b9;
+      }
+      .card {
+        background: #fff;
+        border-radius: 12px;
+        padding: 20px;
+        margin-bottom: 16px;
+        box-shadow: 0 2px 12px rgba(0, 0, 0, 0.06);
+      }
+      .btn {
+        padding: 8px 16px;
+        border: none;
+        border-radius: 8px;
+        font-size: 0.9rem;
+        cursor: crosshair;
+        transition:
+          transform 0.1s,
+          box-shadow 0.2s;
+      }
+      .btn:hover {
+        transform: translateY(-1px);
+        box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15);
+      }
+      .dot-card {
+        text-align: center;
+      }
+      .dot-actions {
+        display: flex;
+        justify-content: center;
+        gap: 12px;
+        margin-bottom: 16px;
+      }
+      .btn-start {
+        background: #2980b9;
+        color: #fff;
+      }
+      .btn-start.pause {
+        background: #f39c12;
+      }
+      .btn-reset {
+        background: #7f8c8d;
+        color: #fff;
+      }
+      .dot-stats {
+        display: flex;
+        justify-content: center;
+        flex-wrap: wrap;
+        gap: 12px 20px;
+        margin-bottom: 14px;
+        font-size: 0.95rem;
+        font-weight: 700;
+      }
+      .dot-stat-red {
+        color: #e74c3c;
+      }
+      .dot-stat-gray {
+        color: #7f8c8d;
+      }
+      .dot-stat-green {
+        color: #27ae60;
+      }
+      .dot-stat-total {
+        color: #34495e;
+      }
+      .dot-stat-accuracy {
+        color: #8e44ad;
+      }
+      .dot-board {
+        position: relative;
+        width: 800px;
+        height: 500px;
+        margin: 0 auto;
+        background: #ffffff;
+        border-radius: 12px;
+        overflow: hidden;
+        box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.08);
+      }
+      .dot-hitbox {
+        position: absolute;
+        z-index: 1;
+        width: 20px;
+        height: 20px;
+        margin-left: -10px;
+        margin-top: -10px;
+        border: none;
+        padding: 0;
+        background: transparent;
+        cursor: crosshair;
+      }
+      .dot-hitbox::after {
+        content: "";
+        position: absolute;
+        top: 50%;
+        left: 50%;
+        width: 6px;
+        height: 6px;
+        margin-left: -3px;
+        margin-top: -3px;
+        border-radius: 50%;
+        background: #ff0000;
+        box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.05);
+      }
+    </style>
+  </head>
+  <body>
+    <div class="container">
+      <h1>
+        代码测试
+        <span
+          style="
+            font-size: 0.6em;
+            background: #2980b9;
+            color: #fff;
+            padding: 2px 8px;
+            border-radius: 6px;
+            vertical-align: middle;
+          "
+          >v2</span
+        >
+      </h1>
+
+      <div class="card dot-card">
+        <div class="dot-actions">
+          <button class="btn btn-start" id="startBtn" type="button">
+            开始
+          </button>
+          <button class="btn btn-reset" id="resetBtn" type="button">
+            重置
+          </button>
+        </div>
+        <div class="dot-stats">
+          <div class="dot-stat-red">击中次数：<span id="hitCount">0</span></div>
+          <div class="dot-stat-gray">
+            miss次数：<span id="missCount">0</span>
+          </div>
+          <div class="dot-stat-green">
+            loss次数：<span id="timeoutCount">0</span>
+          </div>
+          <div class="dot-stat-total">总数：<span id="totalCount">0</span></div>
+          <div class="dot-stat-accuracy">
+            正确率：<span id="accuracyRate">0%</span>
+          </div>
+        </div>
+        <div class="dot-board" id="dotBoard"></div>
+      </div>
+    </div>
+
+    <script>
+      const dotBoard = document.getElementById("dotBoard");
+      const startBtn = document.getElementById("startBtn");
+      const resetBtn = document.getElementById("resetBtn");
+      const hitCountEl = document.getElementById("hitCount");
+      const missCountEl = document.getElementById("missCount");
+      const timeoutCountEl = document.getElementById("timeoutCount");
+      const totalCountEl = document.getElementById("totalCount");
+      const accuracyRateEl = document.getElementById("accuracyRate");
+      const MAX_DOTS = 100;
+
+      let hitCount = 0;
+      let missCount = 0;
+      let timeoutCount = 0;
+      let generatedCount = 0;
+      let spawnIntervalId = null;
+      let gameStarted = false;
+
+      function updateStartButton() {
+        startBtn.textContent = gameStarted ? "暂停" : "开始";
+        startBtn.classList.toggle("pause", gameStarted);
+      }
+
+      function updateDotStats() {
+        const totalCount = hitCount + missCount + timeoutCount;
+        const accuracy = totalCount
+          ? ((hitCount / totalCount) * 100).toFixed(2)
+          : "0.00";
+
+        hitCountEl.textContent = String(hitCount);
+        missCountEl.textContent = String(missCount);
+        timeoutCountEl.textContent = String(timeoutCount);
+        totalCountEl.textContent = String(totalCount);
+        accuracyRateEl.textContent = `${accuracy}%`;
+      }
+
+      function clearAllDots() {
+        const dots = dotBoard.querySelectorAll(".dot-hitbox");
+        dots.forEach((dotEl) => {
+          clearTimeout(Number(dotEl.dataset.timeoutId));
+          dotEl.remove();
+        });
+      }
+
+      function removeDot(dotEl, reason) {
+        if (!dotEl || dotEl.dataset.removed === "true") return;
+
+        dotEl.dataset.removed = "true";
+        clearTimeout(Number(dotEl.dataset.timeoutId));
+        dotEl.remove();
+
+        if (reason === "hit") {
+          hitCount += 1;
+        } else if (reason === "timeout") {
+          timeoutCount += 1;
+        }
+        updateDotStats();
+      }
+
+      function spawnDot() {
+        if (generatedCount >= MAX_DOTS) {
+          stopSpawning();
+          return;
+        }
+
+        const dotEl = document.createElement("button");
+        const dotRadius = 3;
+        const x =
+          dotRadius + Math.random() * (dotBoard.clientWidth - dotRadius * 2);
+        const y =
+          dotRadius + Math.random() * (dotBoard.clientHeight - dotRadius * 2);
+
+        dotEl.type = "button";
+        dotEl.className = "dot-hitbox";
+        dotEl.style.left = `${x}px`;
+        dotEl.style.top = `${y}px`;
+        dotEl.setAttribute("aria-label", "红点");
+
+        dotEl.addEventListener("click", (event) => {
+          event.stopPropagation();
+          removeDot(dotEl, "hit");
+        });
+
+        const timeoutId = window.setTimeout(() => {
+          removeDot(dotEl, "timeout");
+        }, 1000);
+
+        dotEl.dataset.timeoutId = String(timeoutId);
+        dotBoard.appendChild(dotEl);
+        generatedCount += 1;
+
+        if (generatedCount >= MAX_DOTS) {
+          stopSpawning();
+        }
+      }
+
+      function stopSpawning() {
+        if (spawnIntervalId) {
+          clearInterval(spawnIntervalId);
+          spawnIntervalId = null;
+        }
+        gameStarted = false;
+        updateStartButton();
+      }
+
+      function startGame() {
+        if (generatedCount >= MAX_DOTS) return;
+        gameStarted = true;
+        updateStartButton();
+        spawnDot();
+        if (gameStarted) {
+          spawnIntervalId = window.setInterval(spawnDot, 1500);
+        }
+      }
+
+      function pauseGame() {
+        stopSpawning();
+        clearAllDots();
+      }
+
+      function resetGame() {
+        stopSpawning();
+        hitCount = 0;
+        missCount = 0;
+        timeoutCount = 0;
+        generatedCount = 0;
+        clearAllDots();
+        updateDotStats();
+      }
+
+      dotBoard.addEventListener("click", () => {
+        if (!gameStarted) return;
+        missCount += 1;
+        updateDotStats();
+      });
+
+      startBtn.addEventListener("click", () => {
+        if (gameStarted) {
+          pauseGame();
+        } else {
+          startGame();
+        }
+      });
+      resetBtn.addEventListener("click", resetGame);
+
+      updateStartButton();
+      updateDotStats();
+    </script>
+  </body>
+</html>
